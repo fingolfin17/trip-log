@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#2364d2" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="行程记录" />
+    <title>我的行程记录</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/app-icon-180.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Trip Log</p>
+          <h1>我的行程记录</h1>
+        </div>
+        <div class="hero-actions">
+          <input id="importFileInput" type="file" accept=".csv,text/csv" hidden />
+          <button id="importButton" class="secondary-button">导入 CSV</button>
+          <button id="exportButton" class="secondary-button">导出 CSV</button>
+          <button id="openFormButton" class="primary-button">新增行程</button>
+        </div>
+      </header>
+
+      <section class="stats-grid" aria-label="行程统计">
+        <article>
+          <span>总行程</span>
+          <strong id="totalTrips">0</strong>
+        </article>
+        <article>
+          <span>火车</span>
+          <strong id="trainTrips">0</strong>
+        </article>
+        <article>
+          <span>飞机</span>
+          <strong id="flightTrips">0</strong>
+        </article>
+        <article>
+          <span>自驾/巴士</span>
+          <strong id="roadTrips">0</strong>
+        </article>
+        <article>
+          <span>总里程</span>
+          <strong id="totalDistance">0 km</strong>
+        </article>
+        <article>
+          <span>累计时长</span>
+          <strong id="totalDuration">0h 0m</strong>
+        </article>
+      </section>
+
+      <section class="toolbar" aria-label="筛选工具">
+        <div class="filter-group">
+          <button class="filter-button is-active" data-filter="all">全部</button>
+          <button class="filter-button" data-filter="train">火车</button>
+          <button class="filter-button" data-filter="flight">飞机</button>
+          <button class="filter-button" data-filter="road">自驾/巴士</button>
+        </div>
+
+        <label class="year-filter">
+          年份
+          <select id="yearSelect">
+            <option value="all">全部年份</option>
+          </select>
+        </label>
+      </section>
+
+      <nav class="view-tabs" aria-label="视图切换">
+        <button class="view-tab is-active" data-view="list">行程列表</button>
+        <button class="view-tab" data-view="map">行程图</button>
+        <button class="view-tab" data-view="heat">热点图</button>
+        <button class="view-tab" data-view="stats">出行统计</button>
+      </nav>
+
+      <section id="listView">
+        <div class="section-heading">
+          <h2>行程列表</h2>
+        </div>
+        <div id="emptyState" class="empty-state">
+          还没有记录。先添加你的第一段旅程。
+        </div>
+        <div id="tripList" class="trip-list"></div>
+      </section>
+
+      <section id="mapView" class="map-section is-hidden">
+        <div class="section-heading">
+          <h2>行程图</h2>
+        </div>
+        <div id="mapStatus" class="map-status">正在加载地图...</div>
+        <div id="tripMap" class="trip-map"></div>
+      </section>
+
+      <section id="heatView" class="map-section is-hidden">
+        <div class="section-heading">
+          <h2>热点图</h2>
+        </div>
+        <div id="heatStatus" class="map-status">正在加载地图...</div>
+        <div id="heatMap" class="trip-map"></div>
+      </section>
+
+      <section id="statsView" class="is-hidden">
+        <div class="section-heading">
+          <h2>出行统计</h2>
+        </div>
+        <div class="analytics-grid">
+          <article id="highlightPanel" class="analytics-panel analytics-panel-wide">
+            <h3>概览</h3>
+            <div id="highlightStats"></div>
+          </article>
+          <article id="yearlyPanel" class="analytics-panel analytics-panel-wide">
+            <h3>年度趋势</h3>
+            <div id="yearlyStats"></div>
+          </article>
+          <article id="airlinePanel" class="analytics-panel">
+            <h3>航空公司</h3>
+            <div id="airlineStats"></div>
+          </article>
+          <article id="aircraftPanel" class="analytics-panel">
+            <h3>乘坐机型</h3>
+            <div id="aircraftStats"></div>
+          </article>
+          <article id="cityPanel" class="analytics-panel">
+            <h3>城市</h3>
+            <div id="cityStats"></div>
+          </article>
+          <article id="airportPanel" class="analytics-panel">
+            <h3>机场</h3>
+            <div id="airportStats"></div>
+          </article>
+          <article id="stationPanel" class="analytics-panel analytics-panel-wide is-hidden">
+            <h3>车站</h3>
+            <div id="stationStats"></div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="tripDialog">
+      <form id="tripForm" method="dialog">
+        <div class="dialog-heading">
+          <h2 id="formTitle">新增行程</h2>
+          <button id="closeFormButton" class="icon-button" type="button" aria-label="关闭">
+            ×
+          </button>
+        </div>
+
+        <label>
+          行程类型
+          <select id="tripTypeSelect" name="type" required>
+            <option value="train">火车</option>
+            <option value="flight">飞机</option>
+            <option value="road">自驾/巴士</option>
+          </select>
+        </label>
+
+        <label>
+          日期
+          <input name="date" type="date" required />
+        </label>
+
+        <div class="two-columns">
+          <label>
+            出发地
+            <input name="from" type="text" placeholder="例如：香港西九龙" required />
+          </label>
+
+          <label>
+            到达地
+            <input name="to" type="text" placeholder="例如：深圳北" required />
+          </label>
+        </div>
+
+        <div class="two-columns">
+          <label id="numberField">
+            车次 / 航班号
+            <input name="number" type="text" placeholder="例如：G79 或 CX110" />
+          </label>
+
+          <label id="airlineField" class="is-hidden">
+            航空公司
+            <input name="airline" type="text" placeholder="例如：国泰航空" />
+          </label>
+        </div>
+
+        <label id="aircraftField" class="is-hidden">
+          机型
+          <input name="aircraft" type="text" placeholder="例如：A321neo 或 B787-9" />
+        </label>
+
+        <div class="two-columns">
+          <label id="seatField">
+            座位号
+            <input name="seat" type="text" placeholder="例如：08A 或 12车 03A" />
+          </label>
+
+          <label>
+            同行人
+            <input
+              name="companions"
+              type="text"
+              list="companionSuggestions"
+              placeholder="例如：Solo trip、妈妈、阿明"
+            />
+            <datalist id="companionSuggestions">
+              <option value="Solo trip"></option>
+            </datalist>
+          </label>
+        </div>
+
+        <div class="two-columns">
+          <label id="departureTimeField">
+            <span id="departureTimeLabel">出发时间</span>
+            <input id="departureTimeInput" name="departureTime" type="time" />
+          </label>
+
+          <label id="arrivalTimeField">
+            到达时间
+            <input name="arrivalTime" type="time" />
+          </label>
+        </div>
+
+        <label>
+          里程（公里）
+          <input name="distance" type="number" min="0" step="1" placeholder="例如：143" />
+        </label>
+
+        <label>
+          备注
+          <textarea name="note" rows="3" placeholder="想记下的事"></textarea>
+        </label>
+
+        <button id="submitButton" class="primary-button submit-button" type="submit">
+          保存
+        </button>
+      </form>
+    </dialog>
+
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("service-worker.js").catch(() => {});
+        });
+      }
+    </script>
+  </body>
+</html>
